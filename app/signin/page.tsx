@@ -243,6 +243,18 @@ export default function SignInPage() {
                   Sign up for free
                 </Link>
               </p>
+
+              <div className="mt-8 pt-6 border-t border-border">
+                <p className="text-center text-xs text-muted-foreground">
+                  Are you an administrator?{" "}
+                  <Link
+                    href="/admin-login"
+                    className="text-primary hover:underline font-medium"
+                  >
+                    Log in here
+                  </Link>
+                </p>
+              </div>
             </CardContent>
           </Card>
         </div>

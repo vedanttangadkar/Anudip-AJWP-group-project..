@@ -51,11 +51,6 @@ export function Navbar() {
               <Phone className="h-4 w-4" />
               <span>+91 98765 43210</span>
             </a>
-            <Link href="/admin-login">
-              <Button variant="ghost" className="text-xs text-muted-foreground hover:text-primary">
-                Admin
-              </Button>
-            </Link>
             <Link href="/signin">
               <Button variant="ghost" className="text-muted-foreground hover:text-primary">
                 Sign In
