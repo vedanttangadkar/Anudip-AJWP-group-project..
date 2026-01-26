@@ -4,7 +4,7 @@ import React, { useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { useAuth } from "@/lib/auth-context";
+import { useAdminAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 import {
   LayoutDashboard,
@@ -17,6 +17,7 @@ import {
   X,
   Bell,
   ChevronDown,
+  Shield,
 } from "lucide-react";
 import { useState } from "react";
 import {
@@ -45,19 +46,15 @@ export default function AdminLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isLoading, signOut } = useAuth();
+  const { isAdminAuthenticated, adminEmail, isAdminLoading, adminSignOut } = useAdminAuth();
 
   useEffect(() => {
-    if (!isLoading && !user) {
-      router.push("/admin/login");
+    if (!isAdminLoading && !isAdminAuthenticated) {
+      router.push("/admin-login");
     }
-    // Check if user is admin - redirect non-admins to admin login
-    if (!isLoading && user && user.role !== "ADMIN") {
-      router.push("/admin/login");
-    }
-  }, [user, isLoading, router]);
+  }, [isAdminAuthenticated, isAdminLoading, router]);
 
-  if (isLoading) {
+  if (isAdminLoading) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
@@ -65,17 +62,13 @@ export default function AdminLayout({
     );
   }
 
-  if (!user || user.role !== "ADMIN") {
-    return (
-      <div className="flex h-screen items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    );
+  if (!isAdminAuthenticated) {
+    return null;
   }
 
-  const handleSignOut = () => {
-    signOut();
-    router.push("/");
+  const handleAdminSignOut = () => {
+    adminSignOut();
+    router.push("/admin-login");
   };
 
   return (
@@ -144,19 +137,15 @@ export default function AdminLayout({
           {/* User section */}
           <div className="border-t border-border p-4">
             <div className="flex items-center gap-3">
-              <Avatar className="h-9 w-9">
-                <AvatarImage src="/placeholder-user.jpg" />
-                <AvatarFallback>
-                  {user?.firstName?.[0]}
-                  {user?.lastName?.[0]}
-                </AvatarFallback>
-              </Avatar>
+              <div className="flex items-center justify-center h-9 w-9 rounded-full bg-primary/10">
+                <Shield className="h-5 w-5 text-primary" />
+              </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground truncate">
-                  {user?.firstName} {user?.lastName}
+                  Admin
                 </p>
                 <p className="text-xs text-muted-foreground truncate">
-                  {user?.email}
+                  {adminEmail}
                 </p>
               </div>
             </div>
@@ -190,28 +179,22 @@ export default function AdminLayout({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="flex items-center gap-2">
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src="/placeholder-user.jpg" />
-                    <AvatarFallback>
-                      {user?.firstName?.[0]}
-                      {user?.lastName?.[0]}
-                    </AvatarFallback>
-                  </Avatar>
+                  <div className="flex items-center justify-center h-8 w-8 rounded-full bg-primary/10">
+                    <Shield className="h-4 w-4 text-primary" />
+                  </div>
                   <ChevronDown className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                <DropdownMenuLabel>Admin Account</DropdownMenuLabel>
+                <p className="text-xs text-muted-foreground px-2 py-1">{adminEmail}</p>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <Link href="/">View Site</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/profile">Profile Settings</Link>
+                  <Link href="/">View Public Site</Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  onClick={handleSignOut}
+                  onClick={handleAdminSignOut}
                   className="text-destructive"
                 >
                   <LogOut className="h-4 w-4 mr-2" />
