@@ -48,37 +48,37 @@ A complete REST API backend for the Oxipure Water Purification website built wit
 
 ### 1. Clone and navigate to the backend directory
 
-```bash
+\`\`\`bash
 cd spring-boot-backend
-```
+\`\`\`
 
 ### 2. Configure the database
 
 Edit `src/main/resources/application.yml`:
 
-```yaml
+\`\`\`yaml
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/oxipure_db
     username: your_username
     password: your_password
-```
+\`\`\`
 
 Or use environment variables:
-```bash
+\`\`\`bash
 export DB_USERNAME=your_username
 export DB_PASSWORD=your_password
-```
+\`\`\`
 
 ### 3. Build and run
 
-```bash
+\`\`\`bash
 # Build the project
 mvn clean install
 
 # Run the application
 mvn spring-boot:run
-```
+\`\`\`
 
 The API will be available at `http://localhost:8080`
 
@@ -135,7 +135,7 @@ Once running, access Swagger UI at:
 
 ## Project Structure
 
-```
+\`\`\`
 src/main/java/com/oxipure/
 ├── OxipureApplication.java      # Main application
 ├── config/                      # Configuration classes
@@ -168,26 +168,26 @@ src/main/java/com/oxipure/
     ├── UserService.java
     ├── ProductService.java
     └── EmailService.java
-```
+\`\`\`
 
 ## Connecting Frontend
 
 Update your frontend `.env`:
 
-```env
+\`\`\`env
 NEXT_PUBLIC_API_URL=http://localhost:8080/api
-```
+\`\`\`
 
 Or for production:
-```env
+\`\`\`env
 NEXT_PUBLIC_API_URL=https://your-api-domain.com/api
-```
+\`\`\`
 
 ## Docker Support
 
 Build and run with Docker:
 
-```bash
+\`\`\`bash
 # Build image
 docker build -t oxipure-backend .
 
@@ -196,7 +196,7 @@ docker run -p 8080:8080 \
   -e DB_USERNAME=postgres \
   -e DB_PASSWORD=password \
   oxipure-backend
-```
+\`\`\`
 
 ## License
 

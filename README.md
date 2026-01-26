@@ -16,4 +16,3 @@ Your project is live at:
 **[https://vercel.com/voxipure-gmailcoms-projects/v0-oxipure-website-build](https://vercel.com/voxipure-gmailcoms-projects/v0-oxipure-website-build)**
 
 ## Build your app
-
