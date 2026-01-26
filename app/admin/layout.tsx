@@ -49,11 +49,11 @@ export default function AdminLayout({
 
   useEffect(() => {
     if (!isLoading && !user) {
-      router.push("/signin");
+      router.push("/admin/login");
     }
-    // Check if user is admin (you can modify this logic based on your auth system)
+    // Check if user is admin - redirect non-admins to admin login
     if (!isLoading && user && user.role !== "ADMIN") {
-      router.push("/");
+      router.push("/admin/login");
     }
   }, [user, isLoading, router]);
 
@@ -66,7 +66,11 @@ export default function AdminLayout({
   }
 
   if (!user || user.role !== "ADMIN") {
-    return null;
+    return (
+      <div className="flex h-screen items-center justify-center bg-background">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
   }
 
   const handleSignOut = () => {
