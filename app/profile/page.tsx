@@ -179,15 +179,16 @@ export default function ProfilePage() {
                 {/* Navigation */}
                 <nav className="space-y-1">
                   {[
-                    { icon: User, label: "Profile", active: true },
-                    { icon: Package, label: "My Products" },
-                    { icon: Wrench, label: "Service History" },
-                    { icon: CreditCard, label: "Payments" },
-                    { icon: FileText, label: "Invoices" },
-                    { icon: Settings, label: "Settings" },
+                    { icon: User, label: "Profile", active: true, href: "/profile" },
+                    { icon: Package, label: "My Products", href: "/profile" },
+                    { icon: Wrench, label: "Service History", href: "/profile" },
+                    { icon: CreditCard, label: "Payments", href: "/profile" },
+                    { icon: FileText, label: "Invoices", href: "/bills" },
+                    { icon: Settings, label: "Settings", href: "/profile" },
                   ].map((item, index) => (
-                    <button
+                    <Link
                       key={index}
+                      href={item.href}
                       className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
                         item.active
                           ? "bg-primary/10 text-primary font-medium"
@@ -196,7 +197,7 @@ export default function ProfilePage() {
                     >
                       <item.icon className="h-4 w-4" />
                       {item.label}
-                    </button>
+                    </Link>
                   ))}
                 </nav>
 
