@@ -43,10 +43,37 @@ export default function SignInPage() {
     if (!validateForm()) return;
 
     setIsLoading(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    setIsLoading(false);
-    router.push("/profile");
+    try {
+      const response = await fetch("http://localhost:8080/api/auth/signin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        setErrors({ submit: errorData.message || "Sign in failed" });
+        return;
+      }
+
+      const data = await response.json();
+      // Store tokens
+      if (typeof window !== "undefined") {
+        localStorage.setItem("oxipure_access_token", data.data.accessToken);
+        localStorage.setItem("oxipure_refresh_token", data.data.refreshToken);
+      }
+      router.push("/profile");
+    } catch (error) {
+      console.error("[v0] Sign in error:", error);
+      setErrors({ submit: "Network error. Please try again." });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -114,6 +141,11 @@ export default function SignInPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
+              {errors.submit && (
+                <div className="mb-4 p-3 bg-destructive/10 border border-destructive text-destructive rounded-lg text-sm">
+                  {errors.submit}
+                </div>
+              )}
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="email">Email Address</Label>

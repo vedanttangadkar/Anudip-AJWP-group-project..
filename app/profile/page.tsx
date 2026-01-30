@@ -1,8 +1,9 @@
-"use client";
+  "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,69 +31,150 @@ import {
   Home,
   CreditCard,
   FileText,
+  Loader2,
 } from "lucide-react";
 
-// Mock user data
-const userData = {
-  name: "Rajesh Kumar",
-  email: "rajesh.kumar@example.com",
-  phone: "+91 98765 43210",
-  avatar: "",
-  memberSince: "January 2024",
-  address: "123, Green Park Extension, New Delhi - 110016",
-};
-
-// Mock product data
-const userProducts = [
-  {
-    id: 1,
-    name: "Oxipure Classic RO",
-    model: "OXI-CL-2024",
-    purchaseDate: "Jan 15, 2024",
-    warrantyUntil: "Jan 15, 2026",
-    status: "Active",
-    image: "/images/whatsapp-20image-202026-01-22-20at-207.jpeg",
-    nextService: "Feb 15, 2026",
-  },
-];
-
-// Mock service history
-const serviceHistory = [
-  {
-    id: 1,
-    type: "Filter Replacement",
-    date: "Dec 10, 2025",
-    status: "Completed",
-    technician: "Amit Singh",
-  },
-  {
-    id: 2,
-    type: "Annual Maintenance",
-    date: "Oct 05, 2025",
-    status: "Completed",
-    technician: "Vikram Patel",
-  },
-  {
-    id: 3,
-    type: "Installation",
-    date: "Jan 15, 2024",
-    status: "Completed",
-    technician: "Suresh Kumar",
-  },
-];
+interface UserData {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  profileImage?: string;
+  createdAt: string;
+}
 
 export default function ProfilePage() {
+  const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [userData, setUserData] = useState<UserData | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
-    name: userData.name,
-    email: userData.email,
-    phone: userData.phone,
-    address: userData.address,
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    address: "",
+    city: "",
+    state: "",
+    pincode: "",
   });
 
-  const handleSave = () => {
-    setIsEditing(false);
+  // Fetch user data on mount
+  useEffect(() => {
+    const fetchUserData = async () => {
+      try {
+        const token = localStorage.getItem("oxipure_access_token");
+        if (!token) {
+          router.push("/signin");
+          return;
+        }
+
+        const response = await fetch("http://localhost:8080/api/users/me", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!response.ok) {
+          if (response.status === 401) {
+            localStorage.removeItem("oxipure_access_token");
+            router.push("/signin");
+            return;
+          }
+          throw new Error("Failed to fetch user data");
+        }
+
+        const data = await response.json();
+        setUserData(data.data);
+        setFormData({
+          firstName: data.data.firstName,
+          lastName: data.data.lastName,
+          email: data.data.email,
+          phone: data.data.phone,
+          address: data.data.address || "",
+          city: data.data.city || "",
+          state: data.data.state || "",
+          pincode: data.data.pincode || "",
+        });
+      } catch (err) {
+        console.error("[v0] Error fetching user:", err);
+        setError("Failed to load profile");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchUserData();
+  }, [router]);
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      const token = localStorage.getItem("oxipure_access_token");
+      const response = await fetch("http://localhost:8080/api/users/me", {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update profile");
+      }
+
+      const data = await response.json();
+      setUserData(data.data);
+      setIsEditing(false);
+      setError(null);
+    } catch (err) {
+      console.error("[v0] Error saving profile:", err);
+      setError("Failed to save profile");
+    } finally {
+      setIsSaving(false);
+    }
   };
+
+  const handleSignOut = () => {
+    localStorage.removeItem("oxipure_access_token");
+    localStorage.removeItem("oxipure_refresh_token");
+    router.push("/");
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-primary" />
+          <p className="text-muted-foreground">Loading your profile...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!userData) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Card className="w-full max-w-md">
+          <CardContent className="pt-6">
+            <p className="text-destructive mb-4">{error || "Failed to load profile"}</p>
+            <Button onClick={() => router.push("/signin")} className="w-full">
+              Back to Sign In
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -144,9 +226,9 @@ export default function ProfilePage() {
                 <div className="text-center mb-6">
                   <div className="relative inline-block">
                     <Avatar className="h-24 w-24 mx-auto">
-                      <AvatarImage src={userData.avatar || "/placeholder.svg"} />
+                      <AvatarImage src={userData.profileImage || "/placeholder.svg"} />
                       <AvatarFallback className="bg-primary text-primary-foreground text-2xl">
-                        {userData.name.split(" ").map((n) => n[0]).join("")}
+                        {userData.firstName[0]}{userData.lastName[0]}
                       </AvatarFallback>
                     </Avatar>
                     <button className="absolute bottom-0 right-0 w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center shadow-lg hover:bg-primary/90 transition-colors">
@@ -154,13 +236,13 @@ export default function ProfilePage() {
                     </button>
                   </div>
                   <h2 className="mt-4 font-serif text-xl font-semibold">
-                    {userData.name}
+                    {userData.firstName} {userData.lastName}
                   </h2>
                   <p className="text-sm text-muted-foreground">
-                    Member since {userData.memberSince}
+                    Member since {new Date(userData.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long" })}
                   </p>
                   <Badge variant="secondary" className="mt-2">
-                    Premium Member
+                    Active Member
                   </Badge>
                 </div>
 
@@ -201,12 +283,15 @@ export default function ProfilePage() {
                 </nav>
 
                 <div className="mt-6 pt-6 border-t border-border">
-                  <Link href="/">
-                    <Button variant="outline" className="w-full bg-transparent" size="sm">
-                      <LogOut className="mr-2 h-4 w-4" />
-                      Sign Out
-                    </Button>
-                  </Link>
+                  <Button 
+                    variant="outline" 
+                    className="w-full bg-transparent" 
+                    size="sm"
+                    onClick={handleSignOut}
+                  >
+                    <LogOut className="mr-2 h-4 w-4" />
+                    Sign Out
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -228,6 +313,10 @@ export default function ProfilePage() {
                   <Wrench className="h-4 w-4" />
                   Services
                 </TabsTrigger>
+                <TabsTrigger value="payments" className="gap-2">
+                  <CreditCard className="h-4 w-4" />
+                  Payments
+                </TabsTrigger>
               </TabsList>
 
               {/* Profile Tab */}
@@ -244,8 +333,14 @@ export default function ProfilePage() {
                       variant={isEditing ? "default" : "outline"}
                       size="sm"
                       onClick={() => (isEditing ? handleSave() : setIsEditing(true))}
+                      disabled={isSaving}
                     >
-                      {isEditing ? (
+                      {isSaving ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Saving...
+                        </>
+                      ) : isEditing ? (
                         <>
                           <Check className="mr-2 h-4 w-4" />
                           Save Changes
@@ -258,18 +353,25 @@ export default function ProfilePage() {
                       )}
                     </Button>
                   </CardHeader>
+                  {error && (
+                    <div className="px-6 pt-4 pb-0">
+                      <div className="p-3 bg-destructive/10 border border-destructive text-destructive rounded-lg text-sm">
+                        {error}
+                      </div>
+                    </div>
+                  )}
                   <CardContent className="space-y-6">
                     <div className="grid md:grid-cols-2 gap-6">
                       <div className="space-y-2">
-                        <Label htmlFor="name">Full Name</Label>
+                        <Label htmlFor="firstName">First Name</Label>
                         {isEditing ? (
                           <div className="relative">
                             <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                             <Input
-                              id="name"
-                              value={formData.name}
+                              id="firstName"
+                              value={formData.firstName}
                               onChange={(e) =>
-                                setFormData({ ...formData, name: e.target.value })
+                                setFormData({ ...formData, firstName: e.target.value })
                               }
                               className="pl-10"
                             />
@@ -277,7 +379,29 @@ export default function ProfilePage() {
                         ) : (
                           <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
                             <User className="h-4 w-4 text-muted-foreground" />
-                            <span>{formData.name}</span>
+                            <span>{formData.firstName}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="lastName">Last Name</Label>
+                        {isEditing ? (
+                          <div className="relative">
+                            <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                              id="lastName"
+                              value={formData.lastName}
+                              onChange={(e) =>
+                                setFormData({ ...formData, lastName: e.target.value })
+                              }
+                              className="pl-10"
+                            />
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                            <User className="h-4 w-4 text-muted-foreground" />
+                            <span>{formData.lastName}</span>
                           </div>
                         )}
                       </div>
@@ -291,10 +415,8 @@ export default function ProfilePage() {
                               id="email"
                               type="email"
                               value={formData.email}
-                              onChange={(e) =>
-                                setFormData({ ...formData, email: e.target.value })
-                              }
-                              className="pl-10"
+                              disabled
+                              className="pl-10 opacity-50 cursor-not-allowed"
                             />
                           </div>
                         ) : (
@@ -327,6 +449,72 @@ export default function ProfilePage() {
                         )}
                       </div>
 
+                      <div className="space-y-2">
+                        <Label htmlFor="city">City</Label>
+                        {isEditing ? (
+                          <div className="relative">
+                            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                              id="city"
+                              value={formData.city}
+                              onChange={(e) =>
+                                setFormData({ ...formData, city: e.target.value })
+                              }
+                              className="pl-10"
+                            />
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                            <MapPin className="h-4 w-4 text-muted-foreground" />
+                            <span>{formData.city || "Not provided"}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="state">State</Label>
+                        {isEditing ? (
+                          <div className="relative">
+                            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                              id="state"
+                              value={formData.state}
+                              onChange={(e) =>
+                                setFormData({ ...formData, state: e.target.value })
+                              }
+                              className="pl-10"
+                            />
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                            <MapPin className="h-4 w-4 text-muted-foreground" />
+                            <span>{formData.state || "Not provided"}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="pincode">Pincode</Label>
+                        {isEditing ? (
+                          <div className="relative">
+                            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                              id="pincode"
+                              value={formData.pincode}
+                              onChange={(e) =>
+                                setFormData({ ...formData, pincode: e.target.value })
+                              }
+                              className="pl-10"
+                            />
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                            <MapPin className="h-4 w-4 text-muted-foreground" />
+                            <span>{formData.pincode || "Not provided"}</span>
+                          </div>
+                        )}
+                      </div>
+
                       <div className="space-y-2 md:col-span-2">
                         <Label htmlFor="address">Address</Label>
                         {isEditing ? (
@@ -344,7 +532,7 @@ export default function ProfilePage() {
                         ) : (
                           <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
                             <MapPin className="h-4 w-4 text-muted-foreground" />
-                            <span>{formData.address}</span>
+                            <span>{formData.address || "Not provided"}</span>
                           </div>
                         )}
                       </div>
@@ -389,7 +577,12 @@ export default function ProfilePage() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    {userProducts.map((product) => (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <Package className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                      <p>No products registered yet</p>
+                      <p className="text-sm mt-2">Register your Oxipure products to start tracking warranties and service</p>
+                    </div>
+                    {false && userData && (
                       <div
                         key={product.id}
                         className="flex flex-col md:flex-row gap-6 p-4 bg-muted/30 rounded-xl"
@@ -461,7 +654,7 @@ export default function ProfilePage() {
                           </div>
                         </div>
                       </div>
-                    ))}
+                    )}
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -482,48 +675,28 @@ export default function ProfilePage() {
                     </Button>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-4">
-                      {serviceHistory.map((service, index) => (
-                        <div
-                          key={service.id}
-                          className={`flex items-center gap-4 p-4 rounded-lg ${
-                            index === 0 ? "bg-primary/5 border border-primary/20" : "bg-muted/30"
-                          }`}
-                        >
-                          <div
-                            className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                              service.status === "Completed"
-                                ? "bg-green-100 text-green-600"
-                                : "bg-amber-100 text-amber-600"
-                            }`}
-                          >
-                            {service.status === "Completed" ? (
-                              <Check className="h-5 w-5" />
-                            ) : (
-                              <Clock className="h-5 w-5" />
-                            )}
-                          </div>
-                          <div className="flex-1">
-                            <p className="font-medium">{service.type}</p>
-                            <p className="text-sm text-muted-foreground">
-                              Technician: {service.technician}
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <p className="text-sm font-medium">{service.date}</p>
-                            <Badge
-                              variant="secondary"
-                              className={
-                                service.status === "Completed"
-                                  ? "bg-green-100 text-green-700"
-                                  : "bg-amber-100 text-amber-700"
-                              }
-                            >
-                              {service.status}
-                            </Badge>
-                          </div>
-                        </div>
-                      ))}
+                    <div className="text-center py-8 text-muted-foreground">
+                      <Wrench className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                      <p>No service records found</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              {/* Payments Tab */}
+              <TabsContent value="payments" className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="font-serif">Payment History</CardTitle>
+                    <CardDescription>
+                      View your order payments and transaction history
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-center py-8 text-muted-foreground">
+                      <CreditCard className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                      <p>No payments found</p>
+                      <p className="text-sm mt-2">Your orders and payments will appear here</p>
                     </div>
                   </CardContent>
                 </Card>
