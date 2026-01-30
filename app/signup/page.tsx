@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Eye, EyeOff, Mail, Lock, User, Phone, ArrowLeft, Loader2, Check } from "lucide-react";
+import { api } from "@/lib/api";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -70,37 +71,18 @@ export default function SignUpPage() {
 
     setIsLoading(true);
     try {
-      const response = await fetch("http://localhost:8080/api/auth/signup", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-          email: formData.email,
-          phone: formData.phone,
-          password: formData.password,
-          acceptTerms: agreedToTerms,
-        }),
+      await api.signUp({
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        email: formData.email,
+        phone: formData.phone,
+        password: formData.password,
+        acceptTerms: agreedToTerms,
       });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        setErrors({ submit: errorData.message || "Sign up failed" });
-        return;
-      }
-
-      const data = await response.json();
-      // Store tokens
-      if (typeof window !== "undefined") {
-        localStorage.setItem("oxipure_access_token", data.data.accessToken);
-        localStorage.setItem("oxipure_refresh_token", data.data.refreshToken);
-      }
       router.push("/profile");
-    } catch (error) {
+    } catch (error: any) {
       console.error("[v0] Sign up error:", error);
-      setErrors({ submit: "Network error. Please try again." });
+      setErrors({ submit: error.message || "Sign up failed. Please try again." });
     } finally {
       setIsLoading(false);
     }

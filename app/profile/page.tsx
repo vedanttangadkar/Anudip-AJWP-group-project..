@@ -33,6 +33,7 @@ import {
   FileText,
   Loader2,
 } from "lucide-react";
+import { api } from "@/lib/api";
 
 interface UserData {
   id: number;
@@ -76,36 +77,25 @@ export default function ProfilePage() {
           return;
         }
 
-        const response = await fetch("http://localhost:8080/api/users/me", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        });
-
-        if (!response.ok) {
-          if (response.status === 401) {
-            localStorage.removeItem("oxipure_access_token");
-            router.push("/signin");
-            return;
-          }
-          throw new Error("Failed to fetch user data");
-        }
-
-        const data = await response.json();
-        setUserData(data.data);
+        const response = await api.getCurrentUser();
+        setUserData(response.data);
         setFormData({
-          firstName: data.data.firstName,
-          lastName: data.data.lastName,
-          email: data.data.email,
-          phone: data.data.phone,
-          address: data.data.address || "",
-          city: data.data.city || "",
-          state: data.data.state || "",
-          pincode: data.data.pincode || "",
+          firstName: response.data.firstName,
+          lastName: response.data.lastName,
+          email: response.data.email,
+          phone: response.data.phone,
+          address: response.data.address || "",
+          city: response.data.city || "",
+          state: response.data.state || "",
+          pincode: response.data.pincode || "",
         });
-      } catch (err) {
+      } catch (err: any) {
         console.error("[v0] Error fetching user:", err);
+        if (err.message?.includes("401") || err.message?.includes("Unauthorized")) {
+          localStorage.removeItem("oxipure_access_token");
+          router.push("/signin");
+          return;
+        }
         setError("Failed to load profile");
       } finally {
         setIsLoading(false);
@@ -118,35 +108,20 @@ export default function ProfilePage() {
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      const token = localStorage.getItem("oxipure_access_token");
-      const response = await fetch("http://localhost:8080/api/users/me", {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to update profile");
-      }
-
-      const data = await response.json();
-      setUserData(data.data);
+      const response = await api.updateProfile(formData);
+      setUserData(response.data);
       setIsEditing(false);
       setError(null);
-    } catch (err) {
+    } catch (err: any) {
       console.error("[v0] Error saving profile:", err);
-      setError("Failed to save profile");
+      setError(err.message || "Failed to save profile");
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleSignOut = () => {
-    localStorage.removeItem("oxipure_access_token");
-    localStorage.removeItem("oxipure_refresh_token");
+  const handleSignOut = async () => {
+    await api.signOut();
     router.push("/");
   };
 

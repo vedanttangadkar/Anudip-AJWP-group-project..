@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eye, EyeOff, Mail, Lock, ArrowLeft, Loader2 } from "lucide-react";
+import { api } from "@/lib/api";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -44,33 +45,14 @@ export default function SignInPage() {
 
     setIsLoading(true);
     try {
-      const response = await fetch("http://localhost:8080/api/auth/signin", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: formData.email,
-          password: formData.password,
-        }),
+      await api.signIn({
+        email: formData.email,
+        password: formData.password,
       });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        setErrors({ submit: errorData.message || "Sign in failed" });
-        return;
-      }
-
-      const data = await response.json();
-      // Store tokens
-      if (typeof window !== "undefined") {
-        localStorage.setItem("oxipure_access_token", data.data.accessToken);
-        localStorage.setItem("oxipure_refresh_token", data.data.refreshToken);
-      }
       router.push("/profile");
-    } catch (error) {
+    } catch (error: any) {
       console.error("[v0] Sign in error:", error);
-      setErrors({ submit: "Network error. Please try again." });
+      setErrors({ submit: error.message || "Sign in failed. Please try again." });
     } finally {
       setIsLoading(false);
     }
