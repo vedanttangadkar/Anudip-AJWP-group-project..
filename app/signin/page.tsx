@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eye, EyeOff, Mail, Lock, ArrowLeft, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
+import ApiErrorHelp from "@/components/ApiErrorHelp";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -124,8 +125,8 @@ export default function SignInPage() {
             </CardHeader>
             <CardContent>
               {errors.submit && (
-                <div className="mb-4 p-3 bg-destructive/10 border border-destructive text-destructive rounded-lg text-sm">
-                  {errors.submit}
+                <div className="mb-4">
+                  <ApiErrorHelp error={errors.submit} />
                 </div>
               )}
               <form onSubmit={handleSubmit} className="space-y-4">

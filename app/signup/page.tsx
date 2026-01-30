@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { Eye, EyeOff, Mail, Lock, User, Phone, ArrowLeft, Loader2, Check } from "lucide-react";
 import { api } from "@/lib/api";
+import ApiErrorHelp from "@/components/ApiErrorHelp";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -159,8 +160,8 @@ export default function SignUpPage() {
             </CardHeader>
             <CardContent>
               {errors.submit && (
-                <div className="mb-4 p-3 bg-destructive/10 border border-destructive text-destructive rounded-lg text-sm">
-                  {errors.submit}
+                <div className="mb-4">
+                  <ApiErrorHelp error={errors.submit} />
                 </div>
               )}
               <form onSubmit={handleSubmit} className="space-y-4">

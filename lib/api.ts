@@ -134,18 +134,43 @@ class ApiClient {
       (headers as Record<string, string>)['Authorization'] = `Bearer ${token}`;
     }
 
-    const response = await fetch(url, {
-      ...options,
-      headers,
-    });
+    try {
+      console.log('[v0] API Request:', { url, method: options.method || 'GET' });
+      
+      const response = await fetch(url, {
+        ...options,
+        headers,
+      });
 
-    const data = await response.json();
+      console.log('[v0] API Response Status:', response.status);
 
-    if (!response.ok) {
-      throw new Error(data.message || 'An error occurred');
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error('Invalid response from server');
+      }
+
+      if (!response.ok) {
+        throw new Error(data.message || `Server error: ${response.status}`);
+      }
+
+      return data;
+    } catch (error) {
+      if (error instanceof Error) {
+        console.error('[v0] API Error:', error.message);
+        // Check if it's a network error
+        if (error.message === 'Failed to fetch') {
+          throw new Error(
+            `Cannot connect to backend at ${this.baseUrl}. ` +
+            'Make sure the backend server is running at ' + 
+            `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api'}`
+          );
+        }
+        throw error;
+      }
+      throw new Error('An unexpected error occurred');
     }
-
-    return data;
   }
 
   // Auth endpoints
